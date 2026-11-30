@@ -51,6 +51,24 @@ interface Menu {
   sections: MenuSection[];
 }
 
+interface RoomOffer {
+  /** The season the price belongs to. */
+  name?: string;
+  description?: string;
+  price: { amount: number; currency: string };
+  validFrom?: string;
+  validThrough?: string;
+}
+
+interface Room {
+  name: string;
+  description: string;
+  floorSize?: { min?: number; max?: number };
+  maxOccupancy?: number;
+  amenities: string[];
+  offers: RoomOffer[];
+}
+
 export interface Feed {
   timeZone: string;
   language: string;
@@ -61,6 +79,10 @@ export interface Feed {
   hours: Hours[];
   exceptions: Hours[];
   menus: Menu[];
+  checkinTime?: string;
+  checkoutTime?: string;
+  roomsNote?: string;
+  rooms: Room[];
   faq: Array<{ question: string; answer: string }>;
 }
 
@@ -71,6 +93,9 @@ const MAX_MENUS = 50;
 const MAX_SECTIONS = 50;
 const MAX_ITEMS = 200;
 const MAX_FAQ = 200;
+const MAX_ROOMS = 100;
+const MAX_OFFERS = 50;
+const MAX_AMENITIES = 50;
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -219,6 +244,54 @@ function menu(value: unknown, path: string, index: number): Menu {
   };
 }
 
+function quantity(value: unknown, path: string): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  const amount = typeof value === 'string' ? Number(value.replace(',', '.')) : value;
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0) {
+    return fail(_('"%s" must be a number'), path);
+  }
+  return amount;
+}
+
+function room(value: unknown, path: string): Room {
+  const o = record(value, path);
+  const size = o.floorSize === undefined || o.floorSize === null ? undefined : record(o.floorSize, `${path}.floorSize`);
+  const min = size && quantity(size.minValue, `${path}.floorSize.minValue`);
+  const max = size && quantity(size.maxValue, `${path}.floorSize.maxValue`);
+  if (min !== undefined && max !== undefined && max < min) {
+    return fail(_('"%s" is smaller than the minimum'), `${path}.floorSize.maxValue`);
+  }
+  const occupancy =
+    o.occupancy === undefined || o.occupancy === null ? undefined : record(o.occupancy, `${path}.occupancy`);
+  const maxOccupancy = occupancy && quantity(occupancy.maxValue, `${path}.occupancy.maxValue`);
+  return {
+    name: required(line(o.name, `${path}.name`), `${path}.name`),
+    description: required(block(o.description, `${path}.description`), `${path}.description`),
+    ...((min !== undefined || max !== undefined) && {
+      floorSize: { ...(min !== undefined && { min }), ...(max !== undefined && { max }) },
+    }),
+    ...(maxOccupancy !== undefined && { maxOccupancy }),
+    amenities: list(o.amenityFeature, `${path}.amenityFeature`, MAX_AMENITIES).map((entry, at) =>
+      required(
+        line(record(entry, `${path}.amenityFeature[${at}]`).name, `${path}.amenityFeature[${at}].name`),
+        `${path}.amenityFeature[${at}].name`,
+      ),
+    ),
+    offers: list(o.offers, `${path}.offers`, MAX_OFFERS).map((entry, at): RoomOffer => {
+      const where = `${path}.offers[${at}]`;
+      const f = record(entry, where);
+      const name = line(f.name, `${where}.name`);
+      const description = line(f.description, `${where}.description`, MAX_LINE * 2);
+      return {
+        ...(name && { name }),
+        ...(description && { description }),
+        price: required(price(f, where), `${where}.price`),
+        ...period(f.validFrom, f.validThrough, where),
+      };
+    }),
+  };
+}
+
 function address(value: unknown, path: string): string | undefined {
   if (value === undefined || value === null) return undefined;
   const o = record(value, path);
@@ -257,6 +330,9 @@ export function parseFeed(text: string): Feed {
   const description = block(o.description, '$.description');
   const url = line(o.url, '$.url', 500);
   const where = address(o.address, '$.address');
+  const checkinTime = o.checkinTime == null ? undefined : time(o.checkinTime, '$.checkinTime', false);
+  const checkoutTime = o.checkoutTime == null ? undefined : time(o.checkoutTime, '$.checkoutTime', false);
+  const roomsNote = block(o.roomsNote, '$.roomsNote');
   return {
     timeZone,
     language,
@@ -271,6 +347,12 @@ export function parseFeed(text: string): Feed {
       (entry, at) => hours(entry, `$.specialOpeningHoursSpecification[${at}]`, true),
     ),
     menus: list(o.hasMenu, '$.hasMenu', MAX_MENUS).map((entry, at) => menu(entry, `$.hasMenu[${at}]`, at)),
+    ...(checkinTime && { checkinTime }),
+    ...(checkoutTime && { checkoutTime }),
+    ...(roomsNote && { roomsNote }),
+    rooms: list(o.containsPlace, '$.containsPlace', MAX_ROOMS).map((entry, at) =>
+      room(entry, `$.containsPlace[${at}]`),
+    ),
     faq: list(o.faq, '$.faq', MAX_FAQ).flatMap((entry, at) => {
       const path = `$.faq[${at}]`;
       const q = record(entry, path);
@@ -293,6 +375,9 @@ interface Labels {
   about: string;
   address: string;
   always: string;
+  amenities: string;
+  checkin: string;
+  checkout: string;
   closed: string;
   daily: string;
   exception: string;
@@ -300,6 +385,10 @@ interface Labels {
   from: string;
   hours: string;
   precedence: string;
+  floor: string;
+  guests: string;
+  rates: string;
+  rooms: string;
   until: string;
   valid: string;
 }
@@ -309,6 +398,13 @@ const LABELS: Record<string, Labels> = {
     about: 'About',
     address: 'Address',
     always: 'All year',
+    amenities: 'Amenities',
+    checkin: 'Check-in',
+    checkout: 'Check-out',
+    floor: 'Floor area',
+    guests: 'Sleeps up to',
+    rates: 'Rates',
+    rooms: 'Rooms',
     closed: 'closed',
     daily: 'Daily',
     exception: 'Exception',
@@ -323,6 +419,13 @@ const LABELS: Record<string, Labels> = {
     about: 'Über uns',
     address: 'Adresse',
     always: 'Ganzjährig',
+    amenities: 'Ausstattung',
+    checkin: 'Check-in',
+    checkout: 'Check-out',
+    floor: 'Fläche',
+    guests: 'Bis zu',
+    rates: 'Preise',
+    rooms: 'Zimmer',
     closed: 'geschlossen',
     daily: 'Täglich',
     exception: 'Ausnahme',
@@ -474,6 +577,39 @@ export function renderFeed(feed: Feed, now: Date): FeedPart[] {
       title: entry.name,
       markdown: out.join('\n\n'),
     });
+  }
+
+  // A rate whose period is over is dropped; a room keeps its facts even with no rate left.
+  if (feed.rooms.length > 0 || feed.checkinTime || feed.checkoutTime || feed.roomsNote) {
+    const out: string[] = [`## ${l.rooms}`];
+    const times = [
+      feed.checkinTime && `${l.checkin}: ${feed.checkinTime}`,
+      feed.checkoutTime && `${l.checkout}: ${feed.checkoutTime}`,
+    ].filter(Boolean);
+    if (times.length > 0) out.push(times.join('\n'));
+    if (feed.roomsNote) out.push(feed.roomsNote);
+    const num = new Intl.NumberFormat(feed.language);
+    for (const entry of feed.rooms) {
+      const facts: string[] = [];
+      if (entry.floorSize) {
+        const { min, max } = entry.floorSize;
+        const size =
+          min !== undefined && max !== undefined && min !== max
+            ? `${num.format(min)}–${num.format(max)}`
+            : num.format(max ?? min!);
+        facts.push(`- ${l.floor}: ${size} m²`);
+      }
+      if (entry.maxOccupancy !== undefined) facts.push(`- ${l.guests}: ${num.format(entry.maxOccupancy)}`);
+      if (entry.amenities.length > 0) facts.push(`- ${l.amenities}: ${entry.amenities.join(', ')}`);
+      const rates = entry.offers.filter(notOver).map((offer) => {
+        const span = spanText(offer.validFrom, offer.validThrough);
+        const head = [offer.name, span && (offer.name ? `(${span})` : span)].filter(Boolean).join(' ');
+        return `  - ${head ? `${head}: ` : ''}${money(offer.price)}${offer.description ? ` – ${offer.description}` : ''}`;
+      });
+      if (rates.length > 0) facts.push(`- ${l.rates}:\n${rates.join('\n')}`);
+      out.push([`### ${entry.name}`, entry.description, facts.join('\n')].filter(Boolean).join('\n'));
+    }
+    parts.push({ anchor: 'rooms', title: l.rooms, markdown: out.join('\n\n') });
   }
 
   if (feed.faq.length > 0) {

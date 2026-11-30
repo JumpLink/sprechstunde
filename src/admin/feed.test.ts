@@ -347,6 +347,113 @@ test('the example feed in the docs is valid', () => {
   const found = renderFeed(parseFeed(text), new Date('2026-11-10T10:00:00Z'));
   assert.deepEqual(
     found.map((part) => part.anchor),
-    ['about', 'hours', 'menu-1', 'faq'],
+    ['about', 'hours', 'menu-1', 'rooms', 'faq'],
+  );
+});
+
+const hotel = {
+  version: 1,
+  timeZone: 'Europe/Berlin',
+  inLanguage: 'en',
+  name: 'Seaside Rooms',
+  checkinTime: '15:00',
+  checkoutTime: '11:00',
+  roomsNote: 'Tourist tax is charged on top.',
+  containsPlace: [
+    {
+      '@type': 'HotelRoom',
+      name: 'Sea view double',
+      description: 'Quiet double room with a balcony.',
+      floorSize: { minValue: 28, maxValue: 32, unitCode: 'MTK' },
+      occupancy: { maxValue: 3 },
+      amenityFeature: [{ name: 'Balcony' }, { name: 'Wi-Fi' }],
+      offers: [
+        { name: 'Past', price: 5, priceCurrency: 'EUR', validFrom: '2026-01-01', validThrough: '2026-02-28' },
+        { name: 'Low season', price: 10, priceCurrency: 'EUR', validFrom: '2026-11-01', validThrough: '2027-03-28' },
+        {
+          name: 'High season',
+          price: '20,00',
+          priceCurrency: 'EUR',
+          validFrom: '2027-03-29',
+          validThrough: '2027-10-31',
+        },
+      ],
+    },
+    { name: 'Garden single', description: 'Small single room.', occupancy: { maxValue: 1 } },
+  ],
+};
+
+const rooms = (feed: unknown, at: string) => parts(feed, at).find((part) => part.anchor === 'rooms')!.markdown;
+
+test('rooms: expired rates drop, current and future ones stay with their dates', () => {
+  const text = rooms(hotel, '2026-11-10T10:00:00Z');
+  assert.doesNotMatch(text, /Past/);
+  assert.match(text, /Check-in: 15:00\nCheck-out: 11:00/);
+  assert.match(text, /Tourist tax is charged on top\./);
+  assert.match(text, /### Sea view double\nQuiet double room with a balcony\./);
+  assert.match(text, /- Floor area: 28–32 m²/);
+  assert.match(text, /- Sleeps up to: 3/);
+  assert.match(text, /- Amenities: Balcony, Wi-Fi/);
+  assert.match(text, /  - Low season \(November 1, 2026 – March 28, 2027\): €10\.00/);
+  assert.match(text, /  - High season \(March 29, 2027 – October 31, 2027\): €20\.00/);
+});
+
+test('rooms: a room with no rate left still lists its facts', () => {
+  const text = rooms(hotel, '2028-01-01T10:00:00Z');
+  assert.doesNotMatch(text, /Rates/);
+  assert.match(text, /### Sea view double[\s\S]*- Sleeps up to: 3/);
+  assert.match(text, /### Garden single\nSmall single room\.\n- Sleeps up to: 1/);
+});
+
+test('rooms: a rate ends at the end of its last day in the feed time zone', () => {
+  // 23:30 UTC on 28 Mar 2027 is already 29 Mar in Berlin (CEST starts that night: 01:30).
+  assert.match(rooms(hotel, '2027-03-27T23:30:00Z'), /Low season/);
+  assert.doesNotMatch(rooms(hotel, '2027-03-28T23:30:00Z'), /Low season/);
+});
+
+test('rooms: German headings and prices', () => {
+  const text = rooms({ ...hotel, inLanguage: 'de' }, '2026-11-10T10:00:00Z');
+  assert.match(text, /^## Zimmer\n\nCheck-in: 15:00\nCheck-out: 11:00/);
+  assert.match(text, /- Fläche: 28–32 m²/);
+  assert.match(text, /- Bis zu: 3/);
+  assert.match(text, /- Ausstattung: Balcony, Wi-Fi/);
+  assert.match(text, /- Preise:\n  - Low season \(1\. November 2026 – 28\. März 2027\): 10,00\s€/);
+});
+
+test('rooms: no rooms part without rooms', () => {
+  assert.ok(!parts(base, '2026-11-10T10:00:00Z').some((part) => part.anchor === 'rooms'));
+});
+
+test('rooms: a room without a description is refused, with its path', () => {
+  const broken = structuredClone(hotel);
+  delete (broken.containsPlace[1] as { description?: string }).description;
+  rejects(broken, /\$\.containsPlace\[1\]\.description/);
+});
+
+test('rooms: other faults name their path', () => {
+  const change = (fn: (feed: typeof hotel) => void) => {
+    const feed = structuredClone(hotel);
+    fn(feed);
+    return feed;
+  };
+  rejects(
+    change((f) => ((f.containsPlace[0]!.offers![0] as { price?: unknown }).price = 'free')),
+    /offers\[0\]\.price/,
+  );
+  rejects(
+    change((f) => ((f.containsPlace[0]!.offers![0] as { priceCurrency?: unknown }).priceCurrency = 'euro')),
+    /offers\[0\]\.priceCurrency/,
+  );
+  rejects(
+    change((f) => (f.containsPlace[0]!.floorSize!.maxValue = 10)),
+    /floorSize\.maxValue/,
+  );
+  rejects(
+    change((f) => (f.checkinTime = '3pm')),
+    /\$\.checkinTime/,
+  );
+  rejects(
+    change((f) => ((f.containsPlace[0]!.offers![1] as { validThrough?: string }).validThrough = '2026-01-01')),
+    /offers\[1\]\.validThrough/,
   );
 });

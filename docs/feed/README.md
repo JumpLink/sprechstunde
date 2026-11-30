@@ -22,6 +22,9 @@ The feed contains **public information only**. There is no token in version 1.
 | `openingHoursSpecification[]`      | no       | Regular hours.                                                         |
 | `specialOpeningHoursSpecification[]` | no     | Exceptions that apply instead of the regular hours.                    |
 | `hasMenu[]`                        | no       | Menus.                                                                 |
+| `checkinTime`, `checkoutTime`      | no       | `HH:MM`, schema.org `LodgingBusiness`. Written in the rooms part.      |
+| `containsPlace[]`                  | no       | Hotel rooms (`HotelRoom`), see below.                                  |
+| `roomsNote`                        | no       | Free text on surcharges, tourist tax. Extension, not schema.org.       |
 | `faq[]`                            | no       | Questions guests ask.                                                  |
 
 ### Opening hours
@@ -46,6 +49,18 @@ A section has `name`, `description` and `hasMenuItem[]`. An item has `name`, `de
 
 A menu outside its window is **not written at all**, so the assistant cannot offer an old card.
 
+### Rooms
+
+`containsPlace[]` holds `HotelRoom` entries: `name`, **`description`** (required, text for the
+assistant), `floorSize` (`minValue`, `maxValue`, `unitCode: "MTK"`, square metres),
+`occupancy.maxValue`, `amenityFeature[].name` and `offers[]`. An offer has `name` (the season),
+`price`, `priceCurrency`, `validFrom`, `validThrough` and an optional `description`.
+
+- An offer whose `validThrough` has passed (in the feed's time zone) is dropped; one that starts
+  later stays, with its dates.
+- A room with no offer left still lists its facts.
+- A room without `description` fails validation, with its path (`$.containsPlace[1].description`).
+
 ### Questions
 
 ```json
@@ -64,6 +79,7 @@ One section per part, so each is reviewed, versioned and editable like any other
 | About         | `<feed>#about`  |
 | Opening hours | `<feed>#hours`  |
 | Each menu     | `<feed>#menu-N` where N is its position in `hasMenu`, starting at 1 |
+| Rooms         | `<feed>#rooms`  |
 | Questions     | `<feed>#faq`    |
 
 The menu number follows the position in the feed, so a card keeps its address when an earlier one

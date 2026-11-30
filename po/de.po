@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: sprechstunde\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-20 23:04+0100\n"
+"POT-Creation-Date: 2026-11-30 15:57+0100\n"
 "PO-Revision-Date: 2026-10-19 23:10+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -26,81 +26,91 @@ msgstr "der Anbieter antwortete mit %s"
 msgid "the request failed: %s"
 msgstr "die Anfrage ist fehlgeschlagen: %s"
 
-#: src/admin/feed.ts:85
+#: src/admin/feed.ts:110
 #, javascript-format
 msgid "\"%s\" must be an object"
 msgstr "„%s“ muss ein Objekt sein"
 
-#: src/admin/feed.ts:92
+#: src/admin/feed.ts:117
 #, javascript-format
 msgid "\"%s\" must be a list"
 msgstr "„%s“ muss eine Liste sein"
 
-#: src/admin/feed.ts:93
+#: src/admin/feed.ts:118
 #, javascript-format
 msgid "\"%s\" has too many entries"
 msgstr "„%s“ hat zu viele Einträge"
 
-#: src/admin/feed.ts:100 src/admin/feed.ts:109
+#: src/admin/feed.ts:125 src/admin/feed.ts:134
 #, javascript-format
 msgid "\"%s\" must be text"
 msgstr "„%s“ muss ein Text sein"
 
-#: src/admin/feed.ts:102 src/admin/feed.ts:111 src/admin/profile-store.ts:93
+#: src/admin/feed.ts:127 src/admin/feed.ts:136 src/admin/profile-store.ts:93
 #, javascript-format
 msgid "\"%s\" is too long"
 msgstr "„%s“ ist zu lang"
 
-#: src/admin/feed.ts:116
+#: src/admin/feed.ts:141
 #, javascript-format
 msgid "\"%s\" is missing"
 msgstr "„%s“ fehlt"
 
-#: src/admin/feed.ts:124
+#: src/admin/feed.ts:149
 #, javascript-format
 msgid "\"%s\" must be a date such as 2026-04-05"
 msgstr "„%s“ muss ein Datum sein, etwa 2026-04-05"
 
-#: src/admin/feed.ts:130
+#: src/admin/feed.ts:155
 #, javascript-format
 msgid "\"%s\" must be a time such as 17:30"
 msgstr "„%s“ muss eine Uhrzeit sein, etwa 17:30"
 
-#: src/admin/feed.ts:136 src/admin/feed.ts:140
+#: src/admin/feed.ts:161 src/admin/feed.ts:165
 #, javascript-format
 msgid "\"%s\" is not a weekday"
 msgstr "„%s“ ist kein Wochentag"
 
-#: src/admin/feed.ts:149
+#: src/admin/feed.ts:174
 #, javascript-format
 msgid "\"%s\" ends before it starts"
 msgstr "„%s“ endet vor dem Beginn"
 
-#: src/admin/feed.ts:182
+#: src/admin/feed.ts:207
 #, javascript-format
 msgid "\"%s\" must be an amount"
 msgstr "„%s“ muss ein Betrag sein"
 
-#: src/admin/feed.ts:186
+#: src/admin/feed.ts:211
 #, javascript-format
 msgid "\"%s\" must be a currency code such as EUR"
 msgstr "„%s“ muss ein Währungscode sein, etwa EUR"
 
-#: src/admin/feed.ts:238
+#: src/admin/feed.ts:251
+#, javascript-format
+msgid "\"%s\" must be a number"
+msgstr "„%s“ muss eine Zahl sein"
+
+#: src/admin/feed.ts:262
+#, javascript-format
+msgid "\"%s\" is smaller than the minimum"
+msgstr "„%s“ ist kleiner als der Mindestwert"
+
+#: src/admin/feed.ts:311
 msgid "the feed is not valid JSON"
 msgstr "der Feed ist kein gültiges JSON"
 
-#: src/admin/feed.ts:241
+#: src/admin/feed.ts:314
 #, javascript-format
 msgid "\"%s\" must be 1: this version of the feed is not supported"
 msgstr "„%s“ muss 1 sein: diese Version des Feeds wird nicht unterstützt"
 
-#: src/admin/feed.ts:247
+#: src/admin/feed.ts:320
 #, javascript-format
 msgid "\"%s\" is not a known time zone"
 msgstr "„%s“ ist keine bekannte Zeitzone"
 
-#: src/admin/feed.ts:253
+#: src/admin/feed.ts:326
 #, javascript-format
 msgid "\"%s\" is not a language tag"
 msgstr "„%s“ ist kein Sprachkürzel"
