@@ -29,6 +29,30 @@
       ]
     }
   ],
+  "checkinTime": "15:00",
+  "checkoutTime": "11:00",
+  "roomsNote": "Tourist tax is charged on top of the room rate.",
+  "containsPlace": [
+    {
+      "@type": "HotelRoom",
+      "name": "Sea view double",
+      "description": "Quiet double room on the first floor with a balcony facing the harbour.",
+      "floorSize": { "minValue": 28, "maxValue": 32, "unitCode": "MTK" },
+      "occupancy": { "maxValue": 3 },
+      "amenityFeature": [{ "name": "Balcony" }, { "name": "Wi-Fi" }],
+      "offers": [
+        { "name": "Low season", "price": 10.0, "priceCurrency": "EUR", "validFrom": "2026-11-01", "validThrough": "2027-03-28", "description": "per night" },
+        { "name": "High season", "price": 20.0, "priceCurrency": "EUR", "validFrom": "2027-03-29", "validThrough": "2027-10-31", "description": "per night" },
+        { "name": "Early bird", "price": 5.0, "priceCurrency": "EUR", "validFrom": "2026-01-01", "validThrough": "2026-02-28" }
+      ]
+    },
+    {
+      "@type": "HotelRoom",
+      "name": "Garden single",
+      "description": "Small single room facing the garden.",
+      "occupancy": { "maxValue": 1 }
+    }
+  ],
   "faq": [
     { "name": "Are dogs welcome?", "acceptedAnswer": { "text": "Yes, on a lead." } },
     { "name": "Staff schedule", "acceptedAnswer": { "text": "Internal." }, "assistantMaySay": false }

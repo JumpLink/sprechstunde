@@ -50,3 +50,5 @@ every six hours by default). The feed carries public information only, so v1 has
 - A venue gets answers that follow its own calendar without anyone editing sprechstunde.
 - Text, image and PDF sources stay for what has no feed.
 - The format is a public contract: a change that breaks a valid feed needs a new `version`.
+
+_Amendment 2026-11-30: version 1 also carries hotel rooms (`containsPlace`, check-in and check-out times, `roomsNote`) as the part `#rooms`; see the feed documentation._
